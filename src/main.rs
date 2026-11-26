@@ -4,7 +4,7 @@
 // Nannou 0.20.0 application boilerplate
 use config::{Config, ConfigError, File};
 use core::ops::Range;
-use log::{debug, info};
+use log::info;
 use nannou::rand::prelude::IteratorRandom;
 use nannou::{
     noise::{NoiseFn, OpenSimplex},
@@ -31,12 +31,8 @@ impl Settings {
         let s = Config::builder()
             // Start off by merging in the "default" configuration file
             .add_source(File::with_name("config/default"))
-            .add_source(File::with_name(&"config/settings".to_string()).required(false))
+            .add_source(File::with_name("config/settings").required(false))
             .build()?;
-
-        // Now that we're done, let's access our configuration
-        println!("debug: {:?}", s.get_bool("debug"));
-        println!("pixel config: {:?}", s.get::<f32>("pixel_config.radius"));
 
         // You can deserialize (and thus freeze) the entire configuration as
         s.try_deserialize()
@@ -123,11 +119,11 @@ impl fmt::Display for Pixel {
         // is very similar to `println!`.
 
         if let Some(b) = &self.blurs {
-            b.iter()
-                .map(|i| write!(f, "Color: {:#?}\nBlur color: {:#?}\n", self.color, i.color))
-                .collect()
+            b.iter().try_for_each(|i| {
+                write!(f, "Color: {:#?}\nBlur color: {:#?}\n", self.color, i.color)
+            })
         } else {
-            write!(f, "Color: {:#?}\n", self.color)
+            writeln!(f, "Color: {:#?}", self.color)
         }
     }
 }
@@ -276,7 +272,7 @@ fn update(app: &App, model: &mut Model) {
                     };
                     let updated_blurs = Pixel::generate_blurs(&p);
                     p.blurs = updated_blurs;
-                    info!("Updated colors: {}", p);
+                    debug!("Updated colors: {}", p);
                     p
                 })
                 .collect();
