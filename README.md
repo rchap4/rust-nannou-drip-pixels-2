@@ -1,5 +1,7 @@
 # Nannou Dripping Pixels
 
+![Dripping pixels, blue green and desending from top to bottom.](animation.gif)
+
 [![CC BY-NC-SA 4.0][cc-by-nc-sa-shield]][cc-by-nc-sa]
 
 This work is licensed under a
