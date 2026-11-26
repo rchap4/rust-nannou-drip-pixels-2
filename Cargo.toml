@@ -4,4 +4,18 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+env_logger = "0.11.12"
+log = "0.4.35"
 nannou = "0.20.0"
+config = {version = "0.15.27", features = ["toml"] }
+toml = "1.2.3+spec-1.1.0"
+serde = "1.0.229"
+
+# Bevy suggested compiler optimization for debug builds
+# Enable a small amount of optimization in the dev profile.
+[profile.dev]
+opt-level = 1
+
+# Enable a large amount of optimization in the dev profile for dependencies.
+[profile.dev.package."*"]
+opt-level = 3

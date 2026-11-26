@@ -1,0 +1,16 @@
+debug = false
+update_frequency = 60.0 # f32
+background_file = "background2.png" # string
+
+[pixel_config]
+radius = 1.0 # f32
+new_radius_min = 1.0 # f32
+new_radius_max = 5.0 # f32
+velocity = 6.0 # f32
+
+[drip_config]
+lifetime_decay_factor = 1.0 # f32
+drip_lifetime =  100.0
+max_drips_length = 30 #i32
+new_drip_lifetime_min = 100.0 # f32
+new_drip_lifetime_max = 500.0 # f32
