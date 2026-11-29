@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC-BY-NC-SA-4.0
 // Copyright 2026 RChapman
 
-// Nannou 0.20.0 application boilerplate
 use config::{Config, ConfigError, File};
 use core::ops::Range;
 use log::info;
@@ -30,6 +29,8 @@ impl Settings {
     pub(crate) fn new() -> Result<Self, ConfigError> {
         let s = Config::builder()
             // Start off by merging in the "default" configuration file
+            // Override with a filename called settings. Just an example
+            // lifted from the docs and shorted.
             .add_source(File::with_name("config/default"))
             .add_source(File::with_name("config/settings").required(false))
             .build()?;
@@ -93,10 +94,9 @@ impl Pixel {
 
                 // self.radius is pixels radius
                 let radius = clamp(self.radius / blur_steps as f32 * b as f32, 1.0, self.radius);
-                // let radius = 3.0 - (b as f32 / 32.0 + 1.0);
-                // println!("radius: {}, alpha: {}", radius, alpha);
 
-                // self.color = pixels color
+                debug!("New pixel: radius: {}, alpha: {}", radius, alpha);
+
                 let blur_color = self.color.with_alpha(alpha);
                 Blur {
                     origin: self.origin,
@@ -108,16 +108,10 @@ impl Pixel {
         Some(blurs)
     }
 
-    // fn generate_pixel(&self) - > Pixel or Vec<Pixel> // <- TODO
+    // fn generate_pixel(&self) - > Pixel or Vec<Pixel> // <- TODO maybe.
 }
 impl fmt::Display for Pixel {
-    // This trait requires `fmt` with this exact signature.
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        // Write strictly the first element into the supplied output
-        // stream: `f`. Returns `fmt::Result` which indicates whether the
-        // operation succeeded or failed. Note that `write!` uses syntax which
-        // is very similar to `println!`.
-
         if let Some(b) = &self.blurs {
             b.iter().try_for_each(|i| {
                 write!(f, "Color: {:#?}\nBlur color: {:#?}\n", self.color, i.color)
@@ -150,8 +144,10 @@ fn generate_drips(
             // 1/4 forth Window height > 0 is 150
             // Shift this by the y jitter for the initial y value
             let initial_pixel_y = (win_height / (2.0 * 2.0)) + y_jitter;
-            info!("Initial Ys: {}", initial_pixel_y);
-            // Pixel radius and velocity for model and initial pixels, using configuration
+            debug!("Initial Ys: {}", initial_pixel_y);
+
+            // Pixel radius and velocity for model and initial pixels,
+            // using configuration
             let mut p = Pixel {
                 origin: pt2(x as f32, initial_pixel_y),
                 color: pixel_color,
@@ -172,19 +168,25 @@ fn generate_drips(
 }
 
 fn model(app: &App) -> Model {
-    let _window = app
-        .new_window()
-        .view(view)
-        // .clear_color(WHITE)
-        .size(800, 600)
-        .build();
+    let _window = app.new_window().view(view).size(800, 600).build();
 
     // Update with a default settings struct
-    let settings = Settings::new().unwrap();
+
+    let settings = match Settings::new() {
+        Ok(s) => s,
+        Err(e) => {
+            panic!(
+                "Unable to load configuration. Ensure config uses the types
+                shown in default.toml. \n{}\n",
+                e
+            );
+        }
+    };
+
+    // Configuration of both can be found in configuraiton.
     let background_texture = app.asset_server().load(&settings.background_file);
-    // Move to configuration file
     app.set_update_rate(settings.update_frequency.into());
-    //app.draw_for_window(_window).background().hsl(40.0, 1.0, 0.5);
+
     let win_width = app.window(_window).rect().w();
     let win_height = app.window(_window).rect().h();
 
@@ -192,7 +194,6 @@ fn model(app: &App) -> Model {
     let horizontal_origins = (win_width / -2.0) as i32..(win_width / 2.0) as i32;
 
     // Need one y cordinate for each drip in random range
-
     // Use modulo to space the drip origins every 50 pixels
     let drips = generate_drips(
         horizontal_origins,
@@ -214,7 +215,7 @@ fn model(app: &App) -> Model {
     }
 }
 
-// The update function called every frame
+// The update function called on every frame
 fn update(app: &App, model: &mut Model) {
     let elasped_frames = app.elapsed_frames() / 10;
 
@@ -222,7 +223,6 @@ fn update(app: &App, model: &mut Model) {
         .drips
         .iter()
         .clone()
-        // .filter(|p|{ p.radius <= 15.0 }) // Filter out small pixels
         .map(|d| {
             let noise_value = map_range(
                 model.noise.get([
@@ -242,7 +242,7 @@ fn update(app: &App, model: &mut Model) {
                 .iter()
                 .clone()
                 .map(|p| {
-                    // New pixels have a variable radius 10.0 to 25.0 move to configuration
+                    // New pixels have a variable radius 10.0 to 25.0 in the configuration
                     let new_radius = clamp(
                         p.radius + (p.velocity / 1000.0),
                         model.settings.pixel_config.new_radius_min,
@@ -253,11 +253,11 @@ fn update(app: &App, model: &mut Model) {
                         p.origin.x + (noise_value),
                         (p.origin.y - (p.velocity * abs(noise_value as f32))).clamp(-300.0, 290.0),
                     );
-                    // Want hue 170 - 245 WIth the clamp is the modulo 245 needed?
+                    // Want hue 170 - 245 with the clamp is modulo 245 needed?
                     let updated_hue =
                         clamp((p.color.hue + (noise_value * 10.0)) % 245.0, 170.0, 245.0);
 
-                    let updated_value = clamp(p.color.value + 0.05, p.color.value, 0.85);
+                    let updated_value = clamp(p.color.value + 0.05, p.color.value, 0.90);
                     let mut p = Pixel {
                         origin: new_origin,
                         color: Hsva::new(
@@ -277,7 +277,7 @@ fn update(app: &App, model: &mut Model) {
                 })
                 .collect();
 
-            // Lifetime decay factor move to config
+            // Lifetime decay factor in config
             Drip {
                 pixels: updated_pixels,
                 lifetime: d.lifetime - (0.166 * 1.0),
@@ -350,7 +350,7 @@ fn view(app: &App, model: &Model) {
     // draw.alpha_blend(BLEND_SUBTRACT);
 
     // Force the background to orange on the first frame
-    if app.elapsed_frames() == 0 {
+    if app.elapsed_frames() < 5 {
         // draw.background().color(WHITE);
         // draw.background().color(Hsla::new(190.0, 1.0, 0.8, 0.20));
         draw.rect()
