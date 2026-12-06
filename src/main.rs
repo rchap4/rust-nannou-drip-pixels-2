@@ -26,11 +26,11 @@ struct Settings {
 }
 
 impl Settings {
-    pub(crate) fn new() -> Result<Self, ConfigError> {
+    fn new() -> Result<Self, ConfigError> {
         let s = Config::builder()
             // Start off by merging in the "default" configuration file
             // Override with a filename called settings. Just an example
-            // lifted from the docs and shorted.
+            // lifted from the docs and shortened.
             .add_source(File::with_name("config/default"))
             .add_source(File::with_name("config/settings").required(false))
             .build()?;
@@ -193,8 +193,6 @@ fn model(app: &App) -> Model {
     let pixel_color = Hsva::new(170.0, 0.8, 0.3, 0.70);
     let horizontal_origins = (win_width / -2.0) as i32..(win_width / 2.0) as i32;
 
-    // Need one y cordinate for each drip in random range
-    // Use modulo to space the drip origins every 50 pixels
     let drips = generate_drips(
         horizontal_origins,
         pixel_color,
@@ -242,7 +240,7 @@ fn update(app: &App, model: &mut Model) {
                 .iter()
                 .clone()
                 .map(|p| {
-                    // New pixels have a variable radius 10.0 to 25.0 in the configuration
+                    // New pixels have a variable radius in the configuration
                     let new_radius = clamp(
                         p.radius + (p.velocity / 1000.0),
                         model.settings.pixel_config.new_radius_min,
@@ -302,7 +300,6 @@ fn update(app: &App, model: &mut Model) {
         let horizontal_origins = (win_width / -2.0) as i32..(win_width / 2.0) as i32;
         let mut sample_generator = rngs::ThreadRng::default();
 
-        // Move x_origins generation to a function
         let x_origins: Vec<i32> = horizontal_origins
             .into_iter()
             .sample(
@@ -315,6 +312,7 @@ fn update(app: &App, model: &mut Model) {
 
         let y_jitter = random_range(-50.0, 30.0);
 
+        // Refactor this to a common function for Model and Update
         // 1/4 forth Window height > 0 is 150
         // Shift this by the y jitter for the initial y value
         let initial_pixel_y = (win_height / (2.0 * 2.0)) + y_jitter;
@@ -347,12 +345,8 @@ fn update(app: &App, model: &mut Model) {
 fn view(app: &App, model: &Model) {
     // Get the drawing context
     let draw = app.draw();
-    // draw.alpha_blend(BLEND_SUBTRACT);
 
-    // Force the background to orange on the first frame
     if app.elapsed_frames() < 5 {
-        // draw.background().color(WHITE);
-        // draw.background().color(Hsla::new(190.0, 1.0, 0.8, 0.20));
         draw.rect()
             .w_h(
                 app.window(model._window).rect().w(),
@@ -360,26 +354,23 @@ fn view(app: &App, model: &Model) {
             )
             .texture(&model.background_texture);
     }
-    //draw.background().color(Hsla::new(190.0, 1.0, 0.8, 0.20));
 
     for d in &model.drips {
         for p in d.pixels.iter() {
-            // Main ellipse drawn on top (full color, sharp)
-            draw.ellipse().xy(p.origin).color(p.color).radius(p.radius);
             // Draw blur
             p.blurs.iter().for_each(|blur| {
                 for b in blur {
                     draw.ellipse().xy(b.origin).radius(b.radius).color(b.color);
                 }
             });
+
+            // Main ellipse drawn on top (full color, sharp)
+            draw.ellipse().xy(p.origin).color(p.color).radius(p.radius);
         }
     }
 }
 
 fn main() {
-    // Setup logging
-    // env_logger::Builder::new().target(Target::Stdout).init();
-
     // Set up the application
     nannou::app(model)
         .update(update)
